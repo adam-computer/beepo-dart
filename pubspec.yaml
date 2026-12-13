@@ -4,7 +4,7 @@ version: 0.1.0
 homepage: https://beepo.dev
 repository: https://github.com/adam-computer/beepo-dart
 issue_tracker: https://github.com/adam-computer/beepo-dart/issues
-documentation: https://docs.beepo.dev
+documentation: https://docs.beepo.dev/sdk/flutter
 topics:
   - notifications
   - push
