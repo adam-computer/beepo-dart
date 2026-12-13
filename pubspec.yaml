@@ -1,6 +1,6 @@
 name: beepo
 description: Send events from your Dart or Flutter app to your phone with Beepo. Cards, action buttons, topics, groups and error reports.
-version: 0.1.0
+version: 0.2.0
 homepage: https://beepo.dev
 repository: https://github.com/adam-computer/beepo-dart
 issue_tracker: https://github.com/adam-computer/beepo-dart/issues
