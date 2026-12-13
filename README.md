@@ -8,15 +8,16 @@ Send events from your Dart or Flutter app to your phone with [Beepo](https://bee
 dart pub add beepo     # or: flutter pub add beepo
 ```
 
-> **Read this before shipping a token inside an app.** A source token (`beepo_tk_…`) is a secret. Anyone who unpacks your app can read it and use it to send events to that chat (and rename it), which burns your quota and pushes to your phone. It can't read anything or trigger actions. Fine for your own apps, internal builds and personal projects; for an app you hand out to the public, send events from your backend instead, or use a separate source whose token you can rotate in the Beepo app if it's abused. Publishable, send-only keys for client apps are planned.
+> **In an app, use the publishable key, not the token.** The source token (`beepo_tk_…`) is a secret for servers: anyone who unpacks your app could read it. The **publishable key** (`beepo_pk_…`) is made for apps. Turn it on in the Beepo app on the source's page (Sources › your source › Publishable key). It sends plain events only, with a per-device rate limit and a daily cap, so a leaked key can't use up your quota. See [Publishable keys](#publishable-keys).
 
 ## Send an event
 
 ```dart
 import 'package:beepo/beepo.dart';
 
-final beepo = Beepo(token: 'beepo_tk_...');
-// or: flutter run --dart-define=BEEPO_TOKEN=beepo_tk_...  then  Beepo()
+final beepo = Beepo(publishableKey: 'beepo_pk_...');   // in a Flutter app
+// or: flutter run --dart-define=BEEPO_PUBLISHABLE_KEY=beepo_pk_...  then  Beepo()
+// on a Dart server: Beepo(token: 'beepo_tk_...') or env BEEPO_TOKEN
 
 beepo.sendTitle('Deploy finished');
 
@@ -114,7 +115,18 @@ On a Dart server, `beepo.guard(() { ...your main... })` runs your code in a zone
 
 `sendError()` sends nothing while the environment is `development` (Flutter debug builds), so you don't get pushes from your simulator. Pass `dev: true` to try it.
 
+## Publishable keys
+
+```dart
+final beepo = Beepo(publishableKey: 'beepo_pk_...');
+FlutterError.onError = (d) => beepo.reportUncaught(d.exception, d.stack, caughtBy: 'flutter');
+```
+
+A publishable key sends plain events only: no action buttons, no `Priority.high` (`sendError()` then defaults to `normal`) and no `setChat()`. The client refuses those before sending, with status 403. Each device can send about 30 events a minute, and the key stops at its daily cap (1,000 a day by default, set on the source's page) with a 429 that isn't retried. Anyone can read the key, so treat its events as unverified: crash reports and client errors fit well, payments, signups and anything with buttons belong on your server with the token. See [docs](https://docs.beepo.dev/guides/sources-and-tokens#publishable-keys).
+
 ## Chat name and icon
+
+Needs the source token (server side); a publishable key can't change the chat.
 
 ```dart
 await beepo.setChat(name: 'Deploys', icon: '🚀'); // or ChatIcon.rocket, or an https:// picture
@@ -124,7 +136,8 @@ await beepo.setChat(name: 'Deploys', icon: '🚀'); // or ChatIcon.rocket, or an
 
 ```dart
 Beepo(
-  token: 'beepo_tk_...',      // default: --dart-define=BEEPO_TOKEN, then env BEEPO_TOKEN (servers)
+  publishableKey: 'beepo_pk_...', // apps. Default: --dart-define=BEEPO_PUBLISHABLE_KEY
+  token: 'beepo_tk_...',      // servers; wins over publishableKey. Default: --dart-define=BEEPO_TOKEN, then env BEEPO_TOKEN
   environment: 'staging',     // default: BEEPO_ENV; else "production" in release builds, "development" in Flutter debug
   release: '1.4.2+31',        // default: BEEPO_RELEASE. Shown on error cards ("first seen in")
   timeout: Duration(seconds: 5),

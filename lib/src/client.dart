@@ -14,18 +14,31 @@ const defaultBaseUrl = 'https://api.beepo.dev';
 const _isProduct = bool.fromEnvironment('dart.vm.product');
 const _isFlutter = bool.fromEnvironment('dart.library.ui');
 const _defToken = String.fromEnvironment('BEEPO_TOKEN');
+const _defPublishable = String.fromEnvironment('BEEPO_PUBLISHABLE_KEY');
 const _defEnv = String.fromEnvironment('BEEPO_ENV');
 const _defRelease = String.fromEnvironment('BEEPO_RELEASE');
 const _defUrl = String.fromEnvironment('BEEPO_URL');
 
 String? _nz(String s) => s.isEmpty ? null : s;
+bool _isPublishable(String? t) => t != null && t.startsWith('beepo_pk_');
+
+/// What a publishable key may not send (the server refuses these with 403).
+List<String> _publishableRefusals(BeepoEvent e) => [
+      if (e.actions != null && e.actions!.isNotEmpty)
+        'actions: no action buttons; send events with buttons from your server with the source token',
+      if (e.priority == Priority.high) 'priority: low or normal only',
+    ];
 String? _cap(String? s) => s == null || s.isEmpty ? null : (s.length > 32 ? s.substring(0, 32) : s);
 
 /// The Beepo client. Create it once and reuse it.
 ///
 /// ```dart
-/// final beepo = Beepo(token: 'beepo_tk_...');
-/// beepo.send(BeepoEvent('New signup', event: 'user.signup', data: {'plan': 'pro'}));
+/// // In a Flutter app: the publishable key, safe to ship in the app.
+/// final beepo = Beepo(publishableKey: 'beepo_pk_...');
+/// beepo.send(BeepoEvent('Crash on checkout', event: 'app.crash'));
+///
+/// // On a server: the source token (a secret).
+/// final server = Beepo(token: 'beepo_tk_...');
 /// ```
 class Beepo {
   final String? _token;
@@ -57,7 +70,13 @@ class Beepo {
   final Map<String, ({int until, int extra})> _recent = {};
   bool _reporting = false;
 
-  /// [token] defaults to `--dart-define=BEEPO_TOKEN=...`, then the BEEPO_TOKEN environment variable (servers).
+  /// [token] is the source token (`beepo_tk_...`), a secret for servers only. Defaults to
+  /// `--dart-define=BEEPO_TOKEN=...`, then the BEEPO_TOKEN environment variable.
+  ///
+  /// [publishableKey] (`beepo_pk_...`) is the send-only key to ship in Flutter and web apps. Turn it on
+  /// in the Beepo app on the source's page. Used when there is no token; defaults to
+  /// `--dart-define=BEEPO_PUBLISHABLE_KEY=...`. It can't add action buttons, send high priority
+  /// (sendError() then defaults to normal) or call setChat().
   ///
   /// [environment] defaults to BEEPO_ENV (dart-define, then environment variable); otherwise "production"
   /// in release builds and "development" in Flutter debug/profile builds. sendError() sends nothing in
@@ -68,6 +87,7 @@ class Beepo {
   /// Pass [httpClient] to reuse your own (or a mock in tests).
   Beepo({
     String? token,
+    String? publishableKey,
     String? baseUrl,
     this.timeout = const Duration(seconds: 5),
     this.retries = 2,
@@ -77,7 +97,7 @@ class Beepo {
     String? environment,
     String? release,
     http.Client? httpClient,
-  })  : _token = token ?? _nz(_defToken) ?? env.envVar('BEEPO_TOKEN'),
+  })  : _token = token ?? publishableKey ?? _nz(_defToken) ?? _nz(_defPublishable) ?? env.envVar('BEEPO_TOKEN'),
         _base = (baseUrl ?? _nz(_defUrl) ?? env.envVar('BEEPO_URL') ?? defaultBaseUrl).replaceAll(RegExp(r'/+$'), ''),
         environment = _cap(environment ??
             _nz(_defEnv) ??
@@ -86,6 +106,9 @@ class Beepo {
         release = _cap(release ?? _nz(_defRelease) ?? env.envVar('BEEPO_RELEASE')),
         _http = httpClient ?? http.Client(),
         _ownsHttp = httpClient == null;
+
+  /// True when events go out with a publishable key (`beepo_pk_...`).
+  bool get publishable => _isPublishable(_token);
 
   /// Closes the HTTP client (only if Beepo created it).
   void close() {
@@ -132,7 +155,14 @@ class Beepo {
     }
     final token = _token;
     if (token == null || token.isEmpty) {
-      return _fail(BeepoException('missing token: pass Beepo(token: ...) or --dart-define=BEEPO_TOKEN=...'));
+      return _fail(BeepoException(
+          'missing token: pass Beepo(publishableKey: ...) in apps, Beepo(token: ...) on servers, or --dart-define=BEEPO_TOKEN=...'));
+    }
+    if (_isPublishable(token)) {
+      final refused = _publishableRefusals(e);
+      if (refused.isNotEmpty) {
+        return _fail(BeepoException('not allowed with a publishable key: ${refused.join('; ')}', 403, refused));
+      }
     }
     final key = _uuid(); // same key on every retry, so retries never double-post
     var last = BeepoException('not sent');
@@ -166,10 +196,14 @@ class Beepo {
         }
         last = _httpError(res.statusCode, j);
         if (res.statusCode == 401) {
-          last = BeepoException('${last.message} (check the token; rotate it in the app if lost)', 401, last.details);
+          final hint = _isPublishable(token)
+              ? "check the publishable key; turn it on or rotate it on the source's page in the app"
+              : 'check the token; rotate it in the app if lost';
+          last = BeepoException('${last.message} ($hint)', 401, last.details);
         }
         if (res.statusCode == 429) {
-          if (!retry429) break;
+          // A publishable key's daily cap lasts until midnight UTC: retrying won't help.
+          if (!retry429 || j['daily_cap'] != null) break;
           final ra = int.tryParse(res.headers['retry-after'] ?? '') ?? 0;
           if (ra > 0) await Future<void>.delayed(Duration(seconds: min(ra, 10)));
           continue;
@@ -246,7 +280,8 @@ class Beepo {
         title,
         event: 'error.${snakeName(info.name)}',
         message: info.message.isNotEmpty ? cut(info.message, 4096) : null,
-        priority: Priority.high,
+        // A publishable key can't send high priority.
+        priority: publishable ? Priority.normal : Priority.high,
         group: 'err-${info.fingerprint}',
       );
       final o = event;
@@ -325,6 +360,11 @@ class Beepo {
     }
     final token = _token;
     if (token == null || token.isEmpty) return _fail(BeepoException('missing token'));
+    if (_isPublishable(token)) {
+      return _fail(BeepoException(
+          "a publishable key can't change the chat: call setChat() from your server with the source token, or set it in the app",
+          403));
+    }
     try {
       final res = await _http
           .patch(Uri.parse('$_base/v1/chat'),
