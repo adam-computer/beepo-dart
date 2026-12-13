@@ -122,7 +122,7 @@ final beepo = Beepo(publishableKey: 'beepo_pk_...');
 FlutterError.onError = (d) => beepo.reportUncaught(d.exception, d.stack, caughtBy: 'flutter');
 ```
 
-A publishable key sends plain events only: no action buttons, no `Priority.high` (`sendError()` then defaults to `normal`) and no `setChat()`. The client refuses those before sending, with status 403. Each device can send about 30 events a minute, and the key stops at its daily cap (1,000 a day by default, set on the source's page) with a 429 that isn't retried. Anyone can read the key, so treat its events as unverified: crash reports and client errors fit well, payments, signups and anything with buttons belong on your server with the token. See [docs](https://docs.beepo.dev/guides/sources-and-tokens#publishable-keys).
+A publishable key sends plain events only: no action buttons, no `url` or `image`, no `Priority.high` (`sendError()` then defaults to `normal`) and no `setChat()`. The client refuses those before sending, with status 403. Its groups are kept apart from your server's, and its cards show a "From app" chip. Each device can send about 30 events a minute, and the key stops at its daily cap (1,000 a day by default, set on the source's page) with a 429 that isn't retried. Anyone can read the key, so treat its events as unverified: crash reports and client errors fit well, payments, signups and anything with buttons belong on your server with the token. See [docs](https://docs.beepo.dev/guides/sources-and-tokens#publishable-keys).
 
 ## Chat name and icon
 

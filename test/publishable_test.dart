@@ -50,8 +50,10 @@ void main() {
     expect(r.error, contains('action buttons'));
     r = await b.send(const BeepoEvent('x', priority: Priority.high));
     expect(r.status, 403);
+    r = await b.send(const BeepoEvent('x', url: 'https://example.com'));
+    expect(r.error, contains('url'));
     expect(a.requests, isEmpty);
-    expect(errors, hasLength(2));
+    expect(errors, hasLength(3));
   });
 
   test('setChat is refused', () async {

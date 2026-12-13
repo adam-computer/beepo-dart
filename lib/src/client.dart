@@ -27,6 +27,8 @@ List<String> _publishableRefusals(BeepoEvent e) => [
       if (e.actions != null && e.actions!.isNotEmpty)
         'actions: no action buttons; send events with buttons from your server with the source token',
       if (e.priority == Priority.high) 'priority: low or normal only',
+      if (e.url != null) 'url: no links; send events with a link from your server',
+      if (e.image != null) 'image: no pictures; send them from your server',
     ];
 String? _cap(String? s) => s == null || s.isEmpty ? null : (s.length > 32 ? s.substring(0, 32) : s);
 
@@ -75,8 +77,9 @@ class Beepo {
   ///
   /// [publishableKey] (`beepo_pk_...`) is the send-only key to ship in Flutter and web apps. Turn it on
   /// in the Beepo app on the source's page. Used when there is no token; defaults to
-  /// `--dart-define=BEEPO_PUBLISHABLE_KEY=...`. It can't add action buttons, send high priority
-  /// (sendError() then defaults to normal) or call setChat().
+  /// `--dart-define=BEEPO_PUBLISHABLE_KEY=...`. It can't add action buttons, links (url, image) or high
+  /// priority (sendError() then defaults to normal), or call setChat(). Its groups are kept apart from the
+  /// server's, and its cards show "From app".
   ///
   /// [environment] defaults to BEEPO_ENV (dart-define, then environment variable); otherwise "production"
   /// in release builds and "development" in Flutter debug/profile builds. sendError() sends nothing in
