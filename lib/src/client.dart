@@ -22,14 +22,6 @@ const _defUrl = String.fromEnvironment('BEEPO_URL');
 String? _nz(String s) => s.isEmpty ? null : s;
 bool _isPublishable(String? t) => t != null && t.startsWith('beepo_pk_');
 
-/// What a publishable key may not send (the server refuses these with 403).
-List<String> _publishableRefusals(BeepoEvent e) => [
-      if (e.actions != null && e.actions!.isNotEmpty)
-        'actions: no action buttons; send events with buttons from your server with the source token',
-      if (e.priority == Priority.high) 'priority: low or normal only',
-      if (e.url != null) 'url: no links; send events with a link from your server',
-      if (e.image != null) 'image: no pictures; send them from your server',
-    ];
 String? _cap(String? s) => s == null || s.isEmpty ? null : (s.length > 32 ? s.substring(0, 32) : s);
 
 /// The Beepo client. Create it once and reuse it.
@@ -77,9 +69,10 @@ class Beepo {
   ///
   /// [publishableKey] (`beepo_pk_...`) is the send-only key to ship in Flutter and web apps. Turn it on
   /// in the Beepo app on the source's page. Used when there is no token; defaults to
-  /// `--dart-define=BEEPO_PUBLISHABLE_KEY=...`. It can't add action buttons, links (url, image) or high
-  /// priority (sendError() then defaults to normal), or call setChat(). Its groups are kept apart from the
-  /// server's, and its cards show "From app".
+  /// `--dart-define=BEEPO_PUBLISHABLE_KEY=...`. Action buttons, links (url, image) and high priority are
+  /// taken off its events (the event still arrives; [SendResult.warnings] and a printed warning say what
+  /// went), sendError() defaults to normal priority, and setChat() is refused. Its groups are kept apart
+  /// from the server's, and its cards show "From app".
   ///
   /// [environment] defaults to BEEPO_ENV (dart-define, then environment variable); otherwise "production"
   /// in release builds and "development" in Flutter debug/profile builds. sendError() sends nothing in
@@ -116,6 +109,16 @@ class Beepo {
   /// Closes the HTTP client (only if Beepo created it).
   void close() {
     if (_ownsHttp) _http.close();
+  }
+
+  final Set<String> _warned = {};
+
+  /// Prints what the server took off, once per field, so a busy app doesn't flood the console.
+  void _warnOnce(List<({String field, String message})> warnings) {
+    final fresh = warnings.where((w) => _warned.add(w.field)).toList();
+    if (fresh.isEmpty) return;
+    // ignore: avoid_print
+    print('[beepo] sent, but ${fresh.map((w) => w.message).join('; ')}');
   }
 
   void _report(BeepoException e) {
@@ -161,12 +164,6 @@ class Beepo {
       return _fail(BeepoException(
           'missing token: pass Beepo(publishableKey: ...) in apps, Beepo(token: ...) on servers, or --dart-define=BEEPO_TOKEN=...'));
     }
-    if (_isPublishable(token)) {
-      final refused = _publishableRefusals(e);
-      if (refused.isNotEmpty) {
-        return _fail(BeepoException('not allowed with a publishable key: ${refused.join('; ')}', 403, refused));
-      }
-    }
     final key = _uuid(); // same key on every retry, so retries never double-post
     var last = BeepoException('not sent');
     final rnd = Random();
@@ -187,7 +184,13 @@ class Beepo {
             .timeout(timeout);
         final j = _json(res.bodyBytes);
         if (res.statusCode == 202 || res.statusCode == 409) {
+          final warnings = (j['warnings'] as List?)
+              ?.whereType<Map>()
+              .map((w) => (field: '${w['field']}', message: '${w['message']}'))
+              .toList();
+          if (warnings != null && warnings.isNotEmpty) _warnOnce(warnings);
           return SendResult(
+            warnings: warnings == null || warnings.isEmpty ? null : warnings,
             ok: true,
             id: j['id'] as String?,
             chatId: j['chat_id'] as String?,

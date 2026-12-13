@@ -40,20 +40,20 @@ void main() {
     expect(Beepo(token: 'beepo_tk_x', publishableKey: pk).publishable, isFalse);
   });
 
-  test('buttons and high priority are refused before sending', () async {
-    final a = api(202, {});
-    final errors = <BeepoException>[];
-    final b = pkClient(a.client, errors: errors);
-    var r =
-        await b.send(const BeepoEvent('x', actions: [BeepoAction(id: 'a', label: 'A', url: 'https://example.com/a')]));
-    expect(r.status, 403);
-    expect(r.error, contains('action buttons'));
-    r = await b.send(const BeepoEvent('x', priority: Priority.high));
-    expect(r.status, 403);
-    r = await b.send(const BeepoEvent('x', url: 'https://example.com'));
-    expect(r.error, contains('url'));
-    expect(a.requests, isEmpty);
-    expect(errors, hasLength(3));
+  test('buttons, links and high priority are sent; the server warnings come back', () async {
+    final a = api(202, {
+      'id': 'e1',
+      'warnings': [
+        {'field': 'actions', 'message': 'action buttons were removed'},
+        {'field': 'priority', 'message': 'high priority was lowered to normal'},
+      ],
+    });
+    final b = pkClient(a.client);
+    final r = await b.send(const BeepoEvent('x',
+        priority: Priority.high, actions: [BeepoAction(id: 'a', label: 'A', url: 'https://example.com/a')]));
+    expect(r.ok, isTrue);
+    expect(r.warnings!.map((w) => w.field), ['actions', 'priority']);
+    expect((jsonDecode(a.requests.single.body) as Map)['priority'], 'high');
   });
 
   test('setChat is refused', () async {

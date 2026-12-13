@@ -179,6 +179,10 @@ class SendResult {
   /// sendError() only: why nothing was sent ("development", "repeat", "loop").
   final String? skipped;
 
+  /// What Beepo took off the event before storing it, as `{field, message}`. Only with a publishable key,
+  /// which can't send action buttons, url, image or high priority: the event still arrives without them.
+  final List<({String field, String message})>? warnings;
+
   const SendResult({
     required this.ok,
     this.id,
@@ -190,6 +194,7 @@ class SendResult {
     this.error,
     this.fingerprint,
     this.skipped,
+    this.warnings,
   });
 
   SendResult _with({String? fingerprint, String? skipped}) => SendResult(
@@ -203,6 +208,7 @@ class SendResult {
         error: error,
         fingerprint: fingerprint ?? this.fingerprint,
         skipped: skipped ?? this.skipped,
+        warnings: warnings,
       );
 
   @override
