@@ -2,7 +2,9 @@
 
 Send events from your Dart or Flutter app to your phone with [Beepo](https://beepo.dev): cards with fields and action buttons, topics, groups, and error reports. Works on Flutter (iOS, Android, web, desktop) and Dart servers. The Dart twin of [`@getbeepo/sdk`](https://www.npmjs.com/package/@getbeepo/sdk).
 
-**Docs:** [docs.beepo.dev](https://docs.beepo.dev) · [HTTP API](https://docs.beepo.dev/api)
+[![pub package](https://img.shields.io/pub/v/beepo.svg)](https://pub.dev/packages/beepo)
+
+**Docs:** [Flutter and Dart guide](https://docs.beepo.dev/sdk/flutter) · [docs.beepo.dev](https://docs.beepo.dev) · [HTTP API](https://docs.beepo.dev/api) · [pub.dev](https://pub.dev/packages/beepo)
 
 ```bash
 dart pub add beepo     # or: flutter pub add beepo
