@@ -69,7 +69,7 @@ class Beepo {
   ///
   /// [publishableKey] (`beepo_pk_...`) is the send-only key to ship in Flutter and web apps. Turn it on
   /// in the Beepo app on the source's page. Used when there is no token; defaults to
-  /// `--dart-define=BEEPO_PUBLISHABLE_KEY=...`. Action buttons, links (url, image) and high priority are
+  /// `--dart-define=BEEPO_PUBLISHABLE_KEY=...`. Action buttons, high priority, and links (url, image) outside the source's allowed link domains are
   /// taken off its events (the event still arrives; [SendResult.warnings] and a printed warning say what
   /// went), sendError() defaults to normal priority, and setChat() is refused. Its groups are kept apart
   /// from the server's, and its cards show "From app".
