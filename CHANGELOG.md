@@ -1,3 +1,7 @@
+## Unreleased
+
+- `BeepoEvent(status: CardStatus.success)`: the card's color and chip (success green, warning amber, error red, info blue), separate from priority. Matches `@getbeepo/sdk` `status`.
+
 ## 0.3.0
 
 - `BeepoEvent(dedupeKey: 'order-1042')`: Beepo posts an event with that key once per source (30 days). A repeat comes back `ok` with `SendResult.duplicate` and the first event's id. Matches `@getbeepo/sdk` `dedupeKey`.
