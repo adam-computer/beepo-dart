@@ -44,6 +44,8 @@ List<String> validate(BeepoEvent e) {
   for (final (k, v) in [('environment', e.environment), ('release', e.release)]) {
     if (v != null && (v.isEmpty || v.length > 32)) errs.add('$k: string, 1 to 32 chars');
   }
+  final dk = e.dedupeKey;
+  if (dk != null && (dk.isEmpty || dk.length > 128)) errs.add('dedupeKey: string, 1 to 128 chars, like "order-1042"');
   if (e.error != null && _size(e.error!.toJson()) > 24 * 1024) errs.add('error: ≤ 24 KB as JSON');
   final actions = e.actions;
   if (actions != null) {

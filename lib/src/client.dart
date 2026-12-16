@@ -164,7 +164,8 @@ class Beepo {
       return _fail(BeepoException(
           'missing token: pass Beepo(publishableKey: ...) in apps, Beepo(token: ...) on servers, or --dart-define=BEEPO_TOKEN=...'));
     }
-    final key = _uuid(); // same key on every retry, so retries never double-post
+    // Your dedupeKey, or a fresh key that stays the same on every retry, so retries never double-post.
+    final key = e.dedupeKey ?? _uuid();
     var last = BeepoException('not sent');
     final rnd = Random();
     for (var attempt = 0; attempt <= retries; attempt++) {
@@ -198,6 +199,7 @@ class Beepo {
             topic: j['topic'] as String?,
             groupId: (j['group_id'] ?? j['thread_id']) as String?,
             status: res.statusCode,
+            duplicate: res.statusCode == 409,
           );
         }
         last = _httpError(res.statusCode, j);
@@ -306,6 +308,7 @@ class Beepo {
         environment: envName,
         release: o?.release,
         error: info,
+        dedupeKey: o?.dedupeKey,
       );
       final r = await _post(merged, retry429: false);
       return withFingerprint(r, info.fingerprint);

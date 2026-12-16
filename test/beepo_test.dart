@@ -119,6 +119,21 @@ void main() {
       expect((await client(api).sendTitle('x')).ok, isTrue);
     });
 
+    test('dedupeKey goes out as the idempotency key; a 409 says duplicate', () async {
+      final api = Api([accepted, (_) => http.Response('{"id":"evt_1","duplicate":true}', 409)]);
+      final c = client(api);
+      final a = await c.send(const BeepoEvent('Order 1043', dedupeKey: 'order-1043'));
+      final b = await c.send(const BeepoEvent('Order 1043', dedupeKey: 'order-1043'));
+      expect(a.duplicate, isFalse);
+      expect((b.ok, b.duplicate, b.id), (true, true, 'evt_1'));
+      expect(api.requests[0].headers['idempotency-key'], 'order-1043');
+      expect(api.body(0).containsKey('dedupeKey'), isFalse);
+    });
+
+    test('dedupeKey longer than 128 chars is refused', () {
+      expect(validate(BeepoEvent('x', dedupeKey: 'k' * 129)), [contains('dedupeKey')]);
+    });
+
     test('401 is not retried and goes to onError', () async {
       final errors = <BeepoException>[];
       final api = Api([(_) => http.Response('{"error":"invalid token"}', 401)]);

@@ -46,6 +46,7 @@ beepo.send(BeepoEvent(
 | `url`, `image` | https | Card's **Open** link and picture |
 | `actions` | ≤ 3 | Buttons, see below |
 | `environment`, `release` | | Default from the client, see [Options](#options) |
+| `dedupeKey` | | Your own key, like `order-1042`: Beepo posts it once. A repeat comes back `ok` with `result.duplicate` and the first event's `id`. Remembered 30 days |
 
 Events are checked before sending with the same limits as the API; `validate(event)` gives you the list of problems without sending.
 
