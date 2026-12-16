@@ -3,6 +3,10 @@ import 'errors.dart' show ErrorInfo;
 /// "high" for failures that need action, "low" for noisy info.
 enum Priority { low, normal, high }
 
+/// What a card means, shown as its color: success green, warning amber, error red, info blue.
+/// Separate from [Priority], which sets how loud the push is.
+enum CardStatus { success, warning, error, info }
+
 /// How a button looks: "danger" renders red, "primary" filled.
 enum ActionStyle { normal, primary, danger }
 
@@ -58,6 +62,11 @@ class BeepoEvent {
 
   final Priority? priority;
 
+  /// The card's color and chip, e.g. [CardStatus.success] for a resolved incident. A success without a
+  /// priority arrives quietly; sent with the same [group] as an alert, the group shows as resolved and
+  /// its repeat pushes stop.
+  final CardStatus? status;
+
   /// Routes the event by subject, e.g. "payments", "signups". Lowercase letters, digits, - _ and dots, ≤ 64 chars.
   final String? topic;
 
@@ -98,6 +107,7 @@ class BeepoEvent {
     this.event,
     this.message,
     this.priority,
+    this.status,
     this.topic,
     this.group,
     this.data,
@@ -117,6 +127,7 @@ class BeepoEvent {
     String? event,
     String? message,
     Priority? priority,
+    CardStatus? status,
     String? topic,
     String? group,
     Map<String, Object?>? data,
@@ -134,6 +145,7 @@ class BeepoEvent {
         event: event ?? this.event,
         message: message ?? this.message,
         priority: priority ?? this.priority,
+        status: status ?? this.status,
         topic: topic ?? this.topic,
         group: group ?? this.group,
         data: data ?? this.data,
@@ -153,6 +165,7 @@ class BeepoEvent {
         'title': title,
         if (message != null) 'message': message,
         if (priority != null) 'priority': priority!.name,
+        if (status != null) 'status': status!.name,
         if (topic != null) 'topic': topic,
         if (group != null) 'group': group,
         if (data != null) 'data': data,

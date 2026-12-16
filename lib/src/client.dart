@@ -298,6 +298,7 @@ class Beepo {
         event: o?.event ?? base.event,
         message: o?.message ?? base.message,
         priority: o?.priority ?? base.priority,
+        status: o?.status,
         topic: topic ?? o?.topic,
         group: o?.group ?? base.group,
         data: {...?o?.data, ...?data}.isEmpty ? null : {...?o?.data, ...?data},

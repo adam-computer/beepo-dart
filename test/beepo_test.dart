@@ -130,6 +130,13 @@ void main() {
       expect(api.body(0).containsKey('dedupeKey'), isFalse);
     });
 
+    test('status goes out by name, beside any priority', () async {
+      final api = Api([accepted]);
+      await client(api).send(const BeepoEvent('Resolved', status: CardStatus.success, priority: Priority.high));
+      expect(api.body(0)['status'], 'success');
+      expect(api.body(0)['priority'], 'high');
+    });
+
     test('dedupeKey longer than 128 chars is refused', () {
       expect(validate(BeepoEvent('x', dedupeKey: 'k' * 129)), [contains('dedupeKey')]);
     });

@@ -40,6 +40,7 @@ beepo.send(BeepoEvent(
 | `event` | default `notification` | Dotted name like `order.paid`, used for muting and counters |
 | `message` | | Body text (markdown subset), ≤ 4 KB |
 | `priority` | `Priority.low / normal / high` | `high` for things that need action |
+| `status` | `CardStatus.success / warning / error / info` | The card's color (green, amber, red, blue), separate from priority. A success with an alert's `group` marks it resolved |
 | `topic` | | Routes by subject across apps, e.g. `payments` |
 | `group` | | Stable key that folds related events into one card, e.g. `order-1042` |
 | `data` | | Key/value fields shown on the card, ≤ 16 KB as JSON |
