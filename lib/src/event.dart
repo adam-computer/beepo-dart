@@ -88,6 +88,11 @@ class BeepoEvent {
   /// Set by sendError().
   final ErrorInfo? error;
 
+  /// Your own key for this event, like "order-1042" (1 to 128 chars). Beepo posts an event with a given
+  /// key once per source: a repeat comes back `ok` with [SendResult.duplicate] and the first event's id.
+  /// Keys are remembered for 30 days. Without it, each send() gets a fresh key that only covers its retries.
+  final String? dedupeKey;
+
   const BeepoEvent(
     this.title, {
     this.event,
@@ -103,6 +108,7 @@ class BeepoEvent {
     this.environment,
     this.release,
     this.error,
+    this.dedupeKey,
   });
 
   /// A copy with the given fields replaced.
@@ -121,6 +127,7 @@ class BeepoEvent {
     String? environment,
     String? release,
     ErrorInfo? error,
+    String? dedupeKey,
   }) =>
       BeepoEvent(
         title ?? this.title,
@@ -137,6 +144,7 @@ class BeepoEvent {
         environment: environment ?? this.environment,
         release: release ?? this.release,
         error: error ?? this.error,
+        dedupeKey: dedupeKey ?? this.dedupeKey,
       );
 
   /// The JSON body POSTed to /v1/events.
@@ -179,6 +187,10 @@ class SendResult {
   /// sendError() only: why nothing was sent ("development", "repeat", "loop").
   final String? skipped;
 
+  /// True when an event with the same [BeepoEvent.dedupeKey] was already posted: nothing new was made,
+  /// [id] is the first one's.
+  final bool duplicate;
+
   /// What Beepo took off the event before storing it, as `{field, message}`. Only with a publishable key,
   /// which can't send action buttons, url, image or high priority: the event still arrives without them.
   final List<({String field, String message})>? warnings;
@@ -195,6 +207,7 @@ class SendResult {
     this.fingerprint,
     this.skipped,
     this.warnings,
+    this.duplicate = false,
   });
 
   SendResult _with({String? fingerprint, String? skipped}) => SendResult(
@@ -209,6 +222,7 @@ class SendResult {
         fingerprint: fingerprint ?? this.fingerprint,
         skipped: skipped ?? this.skipped,
         warnings: warnings,
+        duplicate: duplicate,
       );
 
   @override
